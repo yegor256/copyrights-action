@@ -31,6 +31,15 @@ recursive backtracking.
 
 ## Important Security Consideration!
 
+> [!NOTE]
+> The following **only** applies to v11 and higher of this
+> library. Earlier versions are only supported with a commercial
+> contract, paid in advance per release.
+>
+> Please be prepared to make arrangements for this service if you
+> ask for backports of security fixes or other improvements.
+> There will be no exceptions.
+
 Though this library is _not_ vulnerable to ReDOS, _any_ library
 that performs pattern matching based on arbitrary input will
 potentially have edge cases where it performs suboptimally.
@@ -43,8 +52,8 @@ To be extremely clear:
 > extant glob matcher in JavaScript, you may be pwned.**
 
 The pattern matching library that Minimatch uses in v11 and above
-will not be backported to earlier versions. It is a much too deep
-of a change to do so.
+cannot be backported to earlier versions. It is a much too deep
+of a change to do so in a way that is not SemVer major.
 
 ## Usage
 
@@ -467,6 +476,28 @@ separators in file paths for comparison.)
 
 Defaults to the value of `process.platform`.
 
+### braceExpandMax
+
+Max number of patterns that brace expansion can make from one
+pattern. Defaults to `100_000`.
+
+Expansions over this limit are dropped, with no error. Only the
+first `braceExpandMax` expansions are matched. So a path that
+only matches a dropped expansion does not match.
+
+That is, this is an intentional false negative, the same as
+`maxGlobstarRecursion`.
+
+At `optimizationLevel` 2 or higher, this also limits the patterns
+made when `**` is followed by `..`. Over the limit at that step,
+construction throws a `RangeError`.
+
+A value much higher than the default can use a lot of memory, or
+exceed the limits of the JavaScript engine and throw.
+
+Must be a finite number. Any other value, such as `null`, `NaN`
+or `Infinity`, is the same as `undefined`, and gives the default.
+
 ### maxGlobstarRecursion
 
 Max number of non-adjacent `**` patterns to recursively walk
@@ -474,6 +505,9 @@ down.
 
 The default of `200` is almost certainly high enough for most
 purposes, and can handle absurdly excessive patterns.
+
+Must be a finite number. Any other value, such as `null`, `NaN`
+or `Infinity`, is the same as `undefined`, and gives the default.
 
 If the limit is exceeded (which would require very excessively
 long patterns and paths containing lots of `**` patterns!), then
@@ -558,6 +592,12 @@ differences:
   with the `iu` flags. Bash uses the case functions of the C
   library for the current locale, so its results can change with
   the locale.
+- An empty path portion, such as the last one in `a/b/` or the
+  middle one in `a//b` with `preserveMultipleSlashes`, only
+  matches an empty pattern portion. So `a/b/` does not match
+  `a/b/?(x)`, `a/b/*(x)`, or `a/b/!(x)`, the same as it does not
+  match `a/b/*`. In Bash, each of those extglobs matches the
+  empty string.
 
 Note that `fnmatch(3)` in libc is an extremely naive string comparison
 matcher, which does not do anything special for slashes. This library is
