@@ -18,7 +18,7 @@ const ignore = (core.getInput('ignore') || '.git/** node_modules/**').split(/ +/
 core.info(`Globs to ignore: [${ignore.join(', ')}]`);
 
 const [match] = Array.from(
-  `${fs.readFileSync(license, 'utf8')}\n`.matchAll(/(?<copyright>Copyright .+)\n/gu)
+  `${fs.readFileSync(license, 'utf8')}\n`.matchAll(/(?<copyright>Copyright .+)\r?\n/gu)
 );
 if (!match) {
   throw new Error(`Can't find "Copyright" line in ${license}`);

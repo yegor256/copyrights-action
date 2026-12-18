@@ -9,16 +9,15 @@ const assert = require('assert');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 
-runSync = (env) => {
-  const ret = spawnSync(
-    'node', [path.resolve('./src/copyrights.js')],
-    {
-      encoding : 'utf8',
-      env: { ...process.env, ...env }
-    }
-  );
-  return ret.stdout;
-}
+run = (env) => spawnSync(
+  'node', [path.resolve('./src/copyrights.js')],
+  {
+    encoding : 'utf8',
+    env: { ...process.env, ...env }
+  }
+)
+
+runSync = (env) => run(env).stdout;
 
 describe('copyrights', () => {
   it('finds no errors', (done) => {
@@ -52,6 +51,23 @@ describe('copyrights', () => {
       assert(stdout.includes('Errors not found'), stdout);
       assert(stdout.includes('OK: file.js'), stdout);
       assert(!stdout.includes('subdir'), stdout);
+      done();
+    });
+  });
+});
+
+describe('copyrights CRLF', () => {
+  it('accepts CRLF licenses', (done) => {
+    fs.mkdtemp(path.join(os.tmpdir(), 'copyrights-'), (err, folder) => {
+      if (err) {
+        throw err;
+      }
+      fs.writeFileSync(path.resolve(folder, 'LICENSE.txt'), 'Copyright 2024-2025\r\n');
+      fs.writeFileSync(path.resolve(folder, 'hello.js'), '// Copyright 2024-2025\n');
+      const { stdout, status } = run({'GITHUB_WORKSPACE': folder});
+      assert.strictEqual(status, 0, stdout);
+      assert(stdout.includes('Errors not found'), stdout);
+      assert(stdout.includes('OK: hello.js'), stdout);
       done();
     });
   });
